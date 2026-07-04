@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>박지율 오답 클리닉 · 영핏 지나티처</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; background: #eef2f2; color: #2d3436; min-height: 100vh; display: flex; justify-content: center; padding: 20px 14px 60px; }
+  .wrap { width: 100%; max-width: 560px; }
+  .card { background: #fff; border-radius: 16px; padding: 26px 22px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 14px; }
+  h1 { font-size: 1.28rem; color: #2e7d6e; margin-bottom: 6px; }
+  .brand { font-size: 0.8rem; color: #8aa; letter-spacing: 0.02em; margin-bottom: 14px; }
+  .sub { font-size: 0.9rem; color: #6a7a7a; margin-bottom: 16px; line-height: 1.5; }
+  input[type=text] { width: 100%; padding: 13px; font-size: 1.05rem; border: 1.5px solid #cdd; border-radius: 10px; }
+  .btn { display: block; width: 100%; margin-top: 14px; padding: 14px; font-size: 1.05rem; font-weight: bold; color: #fff; background: #2e7d6e; border: none; border-radius: 10px; cursor: pointer; }
+  .btn:disabled { background: #b8c4c2; cursor: default; }
+  .tag { display: inline-block; font-size: 0.72rem; font-weight: bold; color: #2e7d6e; background: #e2efec; border-radius: 20px; padding: 3px 10px; margin-bottom: 10px; }
+  .progress { font-size: 0.85rem; color: #789; margin-bottom: 10px; }
+  .qtext { font-size: 1.02rem; line-height: 1.7; margin-bottom: 16px; }
+  .qtext .stem { font-weight: bold; display: block; margin-bottom: 12px; }
+  .passage { background: #f7faf9; border: 1px solid #e3ebe9; border-radius: 10px; padding: 14px 15px; margin-bottom: 14px; font-weight: normal; line-height: 1.75; font-size: 0.98rem; }
+  .passage u { text-decoration: none; border-bottom: 2px solid #2e7d6e; padding-bottom: 1px; font-weight: bold; }
+  .ko { color: #2e6b60; font-weight: bold; }
+  .choice { display: block; width: 100%; text-align: left; padding: 13px 14px; margin-bottom: 9px; font-size: 1rem; line-height: 1.5; background: #f6f9f8; border: 1.5px solid #dde5e3; border-radius: 10px; cursor: pointer; }
+  .choice:hover { background: #eef5f3; }
+  .choice:active { background: #e2efec; }
+  .num { color: #2e7d6e; font-weight: bold; margin-right: 6px; }
+  .score-big { font-size: 2rem; font-weight: bold; color: #2e7d6e; text-align: center; margin: 10px 0; }
+  #submit-status { text-align: center; font-size: 0.92rem; margin: 12px 0; min-height: 1.2em; }
+  .exp { background: #f6f9f8; border-left: 4px solid #2e7d6e; border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; font-size: 0.93rem; line-height: 1.6; }
+  .exp.wrong { border-left-color: #c0392b; }
+  .exp .head { font-weight: bold; color: #2e7d6e; display: block; margin-bottom: 5px; }
+  .exp.wrong .head { color: #c0392b; }
+  .exp b { color: #2e7d6e; }
+  .exp.wrong b { color: #c0392b; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 시작 화면 -->
+  <div class="card" id="start-card">
+    <h1>박지율 오답 클리닉 🌱</h1>
+    <div class="brand">제공 · 영핏 지나티처</div>
+    <p class="sub">틀린 문제와 <b>같은 개념</b>의 변형문제 18개예요.<br>(this · that · these · those + be동사 수일치)<br>천천히 풀고, 마지막에 <b>친절한 해설</b>을 꼭 읽어보세요!</p>
+    <input type="text" id="name-input" placeholder="이름을 입력하세요" maxlength="20" autocomplete="off">
+    <button class="btn" id="start-btn" disabled>시작하기</button>
+  </div>
+
+  <!-- 문제 화면 -->
+  <div class="card hidden" id="quiz-card">
+    <div class="progress" id="progress"></div>
+    <div class="qtext" id="qtext"></div>
+    <div id="choices"></div>
+  </div>
+
+  <!-- 결과 화면 -->
+  <div class="card hidden" id="result-card">
+    <h1>수고했어요, 지율! 🎉</h1>
+    <div class="brand">영핏 지나티처</div>
+    <div class="score-big" id="score-line"></div>
+    <div id="submit-status"></div>
+    <button class="btn" id="kakao-btn">지나티처에게 보낼 결과 복사하기 📋</button>
+    <div style="margin-top:22px">
+      <p class="sub" style="margin-bottom:10px;font-weight:bold">📝 전체 해설</p>
+      <div id="explanations"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+
+/* ══════ 결과 자동 전송 (영핏 공통) ══════ */
+var ENGFIT_SUBMIT_URL = "https://script.google.com/macros/s/AKfycbz5IC3cEtaBGW10qZhrjwtjdtGugmcmYb4ZTHS4k-1LOqTRYzW-LfoAPyFB_ShjAqNp/exec";
+
+async function engfitSubmit(r) {
+  var body = JSON.stringify(r);
+  try {
+    var res = await fetch(ENGFIT_SUBMIT_URL, { method: "POST", body: body });
+    var j = await res.json();
+    return j.ok === true;
+  } catch (e) {
+    try {
+      await fetch(ENGFIT_SUBMIT_URL, { method: "POST", mode: "no-cors", body: body });
+      return true;
+    } catch (e2) { return false; }
+  }
+}
+
+var _engfitSent = false;
+async function engfitSubmitWithStatus(r) {
+  if (_engfitSent) return; _engfitSent = true;
+  var el = document.getElementById("submit-status");
+  el.textContent = "결과 전송 중...";
+  el.style.color = "#888";
+  var ok = await engfitSubmit(r);
+  if (ok) { el.textContent = "✓ 결과가 지나티처에게 자동 전송되었어요"; el.style.color = "#2e7d6e"; }
+  else { el.textContent = "전송이 안 됐어요 — 아래 버튼으로 복사해서 카톡으로 보내주세요!"; el.style.color = "#c0392b"; }
+}
+
+/* ══════ 문제 데이터 ══════
+   원본 오답: 9번(이/저 빈칸), 13번(이것들→These), 31번(be동사 수일치),
+   32번(지시어+단수명사), 33번(지시어+복수명사), 47번(영작) — 각 3문항씩 변형 */
+var QUESTIONS = [
+
+  /* ─ 유형1: 이/저 고르기 (원본 9번 변형) ─ */
+  { tag: "이/저 고르기 ①",
+    stem: "우리말에 맞게 빈칸에 알맞은 말은?",
+    passage: "<span class='ko'>나는 <u>이</u> 책을 어제 샀다.</span><br>I bought ______ book yesterday.",
+    choices: ["this", "that", "these", "those", "it"], answer: "this",
+    exp: "우리말 '<b>이</b>'는 나와 <b>가까이</b> 있는 것 → <b>this</b>예요. '저'였다면 that! 그리고 book이 <b>한 권(단수)</b>이니까 these/those(복수용)는 쓸 수 없어요. it은 명사 앞에 붙여 쓰지 못해요. 원본 9번에서 '저 목걸이'에 this를 써서 틀렸죠? <b>이=this(가까이), 저=that(멀리)</b> — 이 짝만 기억하면 돼요!" },
+
+  { tag: "이/저 고르기 ②",
+    stem: "우리말에 맞게 빈칸에 알맞은 말은?",
+    passage: "<span class='ko'>그는 나를 위해 <u>저</u> 시계를 샀다.</span><br>He bought ______ watch for me.",
+    choices: ["that", "this", "these", "those", "they"], answer: "that",
+    exp: "원본 9번과 똑같은 구조예요! '<b>저</b> 시계'는 멀리 있는 것 → <b>that</b>. this는 '이 시계'가 되어 우리말과 달라져요. watch는 <b>단수</b>라서 those도 안 돼요(those는 '저것들'). 헷갈릴 땐 ①거리(이/저), ②개수(하나/여럿) 두 가지를 차례로 확인하세요." },
+
+  { tag: "이/저 고르기 ③",
+    stem: "우리말에 맞게 빈칸에 알맞은 말은?",
+    passage: "<span class='ko'>그녀는 <u>저</u> 신발들을 좋아한다.</span><br>She likes ______ shoes.",
+    choices: ["those", "these", "that", "this", "them"], answer: "those",
+    exp: "'<b>저</b>' + '신발<b>들</b>(복수)' → 멀리 + 여러 개 = <b>those</b>! that은 '저것' 하나일 때만 써요. these는 '이 신발들'이 되어 거리가 달라요. them은 '그것들을'이라는 대명사라 명사(shoes) 앞에 꾸며주는 말로 쓸 수 없어요. <b>this–these / that–those</b>가 단수–복수 짝이에요." },
+
+  /* ─ 유형2: 이것들/저것들 (원본 13번 변형) ─ */
+  { tag: "이것들·저것들 ①",
+    stem: "우리말에 맞게 밑줄 친 부분을 바르게 고친 것은?",
+    passage: "<span class='ko'>이것들은 내가 어제 만든 쿠키들이다.</span><br><u>That</u> are the cookies that I made yesterday.",
+    choices: ["These", "Those", "This", "It", "They"], answer: "These",
+    exp: "'<b>이것들은</b>' = 가까이 있는 것 <b>여러 개</b> → <b>These</b>예요! 원본 13번에서 '이것들'을 Those로 고쳐서 틀렸는데, Those는 '<b>저것들</b>'이라 거리가 반대예요. 뒤의 <b>are</b>와 <b>cookies(복수)</b>도 '복수 주어가 온다'는 힌트! 우리말의 '이/저'를 먼저 보고, 그다음 단수/복수를 확인하세요." },
+
+  { tag: "이것들·저것들 ②",
+    stem: "우리말에 맞게 밑줄 친 부분을 바르게 고친 것은?",
+    passage: "<span class='ko'>저것들은 내가 파리에서 찍은 사진들이다.</span><br><u>This</u> are the photos that I took in Paris.",
+    choices: ["Those", "These", "That", "It", "Them"], answer: "Those",
+    exp: "'<b>저것들은</b>' = 멀리 있는 것 여러 개 → <b>Those</b>! These로 고치면 '이것들'이 되어 우리말과 달라요. That은 단수라서 are와 어울리지 않고요. 원본 13번과 짝꿍 문제예요 — <b>이것들=These, 저것들=Those</b>, 이 두 개는 시험에 정말 자주 나오니 소리 내서 외워두면 좋아요!" },
+
+  { tag: "이것들·저것들 ③",
+    stem: "우리말에 맞게 밑줄 친 부분을 바르게 고친 것은?",
+    passage: "<span class='ko'>이것들은 할머니가 나에게 주신 오래된 동전들이다.</span><br><u>Those</u> are the old coins that my grandma gave me.",
+    choices: ["These", "That", "This", "It", "They"], answer: "These",
+    exp: "문장 자체는 문법이 맞아 보여도, <b>우리말이 '이것들'</b>이니까 Those(저것들)가 아니라 <b>These</b>로 고쳐야 해요. 바로 이 함정이 원본 13번에서 나온 실수예요! 영어만 보지 말고 <b>우리말의 거리 표현('이/저')</b>을 꼭 먼저 확인하는 습관을 들이면 다시는 안 틀려요." },
+
+  /* ─ 유형3: be동사 수일치 (원본 31번 변형) ─ */
+  { tag: "be동사 수일치 ①",
+    stem: "다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "This are my dad's watch.",
+    choices: ["are → is", "This → These", "This → That", "watch → watches", "my → I"], answer: "are → is",
+    exp: "뒤의 명사 <b>watch가 단수(한 개)</b>죠? 그러면 지시대명사 This는 그대로 두고 <b>be동사를 is로</b> 고쳐야 해요: This <b>is</b> my dad's watch. 원본 31번(This are my mom's necklace)에서 This를 바꿔서 틀렸는데, 틀린 부분 찾기 문제에서는 <b>뒤의 명사가 단수인지 복수인지</b>를 먼저 보세요. 명사가 단수면 → is, 복수면 → are!" },
+
+  { tag: "be동사 수일치 ②",
+    stem: "다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "That are her new bike.",
+    choices: ["are → is", "That → Those", "That → These", "bike → bikes", "her → she"], answer: "are → is",
+    exp: "<b>bike가 단수</b>니까 That <b>is</b> her new bike가 맞아요. That → Those로 바꾸면 'Those are her new bike'가 되는데, bike가 한 대뿐이라 여전히 어색하죠. 이런 문제의 순서: ① 명사(bike) 개수 확인 → ② 단수네? → ③ 그럼 be동사가 is인지 확인. 이 3단계면 끝!" },
+
+  { tag: "be동사 수일치 ③",
+    stem: "다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "These is my brother's shoes.",
+    choices: ["is → are", "These → This", "These → That", "shoes → shoe", "my → me"], answer: "is → are",
+    exp: "이번엔 반대 방향! <b>shoes가 복수</b>(신발 두 짝)니까 These <b>are</b> my brother's shoes로 고쳐야 해요. These → This로 바꾸면 'This is shoes'가 되어 단수·복수가 안 맞아요. <b>These/Those + 복수명사 + are</b>, <b>This/That + 단수명사 + is</b> — 세 박자가 늘 함께 다녀요!" },
+
+  /* ─ 유형4: 지시어+단수명사 (원본 32번 변형) ─ */
+  { tag: "지시어+단수명사 ①",
+    stem: "우리말에 맞게, 다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "<span class='ko'>이 우산은 새것이다.</span><br>These umbrella is new.",
+    choices: ["These → This", "These → That", "is → are", "umbrella → umbrellas", "new → old"], answer: "These → This",
+    exp: "<b>umbrella가 단수</b>이고 be동사도 이미 <b>is</b>죠? 그러면 틀린 건 지시어! These(복수용)를 단수용 <b>This</b>로 고쳐요: <b>This</b> umbrella is new. 원본 32번(Those jacket is old)에서 is를 are로 바꿔서 틀렸는데, 그러면 'Those jacket are'가 되어 jacket(단수)과 여전히 안 맞아요. <b>명사가 기준!</b> 명사가 단수면 지시어와 동사를 둘 다 단수형으로 맞추는 거예요." },
+
+  { tag: "지시어+단수명사 ②",
+    stem: "우리말에 맞게, 다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "<span class='ko'>저 컴퓨터는 비싸다.</span><br>Those computer is expensive.",
+    choices: ["Those → That", "Those → This", "is → are", "computer → computers", "expensive → cheap"], answer: "Those → That",
+    exp: "원본 32번과 똑같은 모양이에요! <b>computer가 단수 + is</b>가 이미 잘 맞고 있으니, 복수용 Those를 단수용 <b>That</b>으로 고치면 끝: <b>That</b> computer is expensive. 우리말도 '<b>저</b> 컴퓨터'니까 That(저)이 딱 맞죠. is → are로 바꾸는 건 멀쩡한 부분을 건드리는 함정이에요 — <b>단수 명사 옆의 is는 죄가 없어요!</b>" },
+
+  { tag: "지시어+단수명사 ③",
+    stem: "우리말에 맞게, 다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "<span class='ko'>이 컵은 내 것이다.</span><br>These cup is mine.",
+    choices: ["These → This", "These → Those", "is → are", "cup → cups", "mine → my"], answer: "These → This",
+    exp: "<b>cup 단수 + is</b> → 지시어만 <b>This</b>로 바꾸면 완성: <b>This</b> cup is mine. 우리말 '이 컵'이니까 This(이)! These → Those는 '저 컵들'처럼 되어 거리도 개수도 다 틀어져요. 이 유형의 공식: <b>명사 개수 확인 → 지시어·동사 중 안 맞는 쪽 하나만 고치기.</b>" },
+
+  /* ─ 유형5: 지시어+복수명사 (원본 33번 변형) ─ */
+  { tag: "지시어+복수명사 ①",
+    stem: "다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "This cookies taste sweet.",
+    choices: ["This → These", "This → That", "taste → tastes", "cookies → cookie", "sweet → sweetly"], answer: "This → These",
+    exp: "<b>cookies가 복수</b>이고 동사도 taste(복수 주어용)로 잘 맞아요. 그러니 단수용 This를 복수용 <b>These</b>로: <b>These</b> cookies taste sweet. 원본 33번(This vegetables look fresh)과 같은 유형이에요 — 가까이 있는 여러 개니까 These! cookies → cookie로 바꾸면 'This cookie taste sweet'가 되는데 이번엔 동사(taste)에 s가 없어서 또 틀려요. <b>한 군데만 고쳐서 완벽해지는 답</b>을 골라야 해요." },
+
+  { tag: "지시어+복수명사 ②",
+    stem: "다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "That buildings look very tall.",
+    choices: ["That → Those", "That → This", "look → looks", "buildings → building", "tall → tallest"], answer: "That → Those",
+    exp: "<b>buildings(복수)</b> + look(복수 주어용 동사) → 지시어만 복수용 <b>Those</b>로 고치면 돼요: <b>Those</b> buildings look very tall. 멀리 있는 여러 채의 건물이니까 Those(저 ~들)! That → This는 여전히 단수용이라 안 되고, buildings → building으로 바꾸면 look에 s가 없어 또 어긋나요." },
+
+  { tag: "지시어+복수명사 ③",
+    stem: "다음 문장에서 틀린 부분을 바르게 고친 것은?",
+    passage: "This students study hard.",
+    choices: ["This → These", "This → That", "study → studies", "students → student", "hard → hardly"], answer: "This → These",
+    exp: "<b>students(복수)</b> + study(복수 주어용) → <b>These</b> students study hard! 포인트를 정리하면: 명사에 <b>-s가 붙어 있으면(복수)</b> 그 앞의 지시어는 <b>These/Those</b>, 동사는 <b>원형(are, look, study...)</b>. 명사가 <b>단수</b>면 지시어는 <b>This/That</b>, 동사는 <b>is/looks/studies</b>처럼 s형. 명사 하나만 잘 봐도 문장 전체가 보여요!" },
+
+  /* ─ 유형6: 영작 (원본 47번 변형) ─ */
+  { tag: "영작 ①",
+    stem: "우리말을 영어로 바르게 옮긴 것은?",
+    passage: "<span class='ko'>이것은 내가 가장 좋아하는 노래이다.</span>",
+    choices: ["This is my favorite song.", "These are my favorite song.", "That is my favorite song.", "This are my favorite song.", "These are my favorite songs."], answer: "This is my favorite song.",
+    exp: "원본 47번과 똑같은 함정이에요! '<b>이것은</b>'은 <b>하나</b>를 가리키니까 <b>This is</b>로 시작해요. song도 한 곡(단수)이고요. 원본에서 'These are my favorite doll'이라고 썼는데, These are(복수) 뒤에 doll(단수)이 오면 앞뒤가 안 맞아요. <b>영작 순서: ① 우리말이 '이것/이것들'인지 확인 → ② 명사가 단수/복수인지 확인 → ③ This is / These are 선택!</b>" },
+
+  { tag: "영작 ②",
+    stem: "우리말을 영어로 바르게 옮긴 것은?",
+    passage: "<span class='ko'>저것들은 나의 새 운동화이다.</span>",
+    choices: ["Those are my new sneakers.", "That is my new sneakers.", "These are my new sneakers.", "Those is my new sneakers.", "Those are my new sneaker."], answer: "Those are my new sneakers.",
+    exp: "'<b>저것들은</b>' = 멀리 + 여러 개 → <b>Those are</b>! 운동화는 두 짝이라 <b>sneakers(복수)</b>로 써요. These are로 시작하면 '이것들'이 되어 거리가 반대이고, Those is는 복수 주어에 단수 동사라 수일치가 깨져요. 마지막 보기처럼 sneaker(단수)로 끝나도 Those are와 안 맞아요. <b>주어–동사–명사 셋 다 복수로 맞추기!</b>" },
+
+  { tag: "영작 ③",
+    stem: "우리말을 영어로 바르게 옮긴 것은?",
+    passage: "<span class='ko'>저것은 우리 엄마의 목걸이이다.</span>",
+    choices: ["That is my mom's necklace.", "This is my mom's necklace.", "Those are my mom's necklaces.", "That are my mom's necklace.", "These are my mom's necklace."], answer: "That is my mom's necklace.",
+    exp: "'<b>저것은</b>' = 멀리 있는 것 <b>하나</b> → <b>That is</b>! necklace도 단수죠. This is는 '이것은'이라 거리가 달라요. 오늘 배운 것 총정리: <b>this(이것)–that(저것)–these(이것들)–those(저것들)</b>, 그리고 <b>단수엔 is, 복수엔 are</b>. 이 표 하나면 9·13·31·32·33·47번 전부 다시는 안 틀려요. 지율아, 파이팅! 💪" }
+];
+
+/* ══════ 보기 위치 균형 셔플 (정답 위치 1~5 균등 분산) ══════ */
+function fisherYates(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function shuffleChoices() {
+  var idxs = [];
+  QUESTIONS.forEach(function (q, i) { if (!q.noshuffle) idxs.push(i); });
+  var n = idxs.length, base = Math.floor(n / 5), rem = n % 5;
+  var pool = [];
+  for (var p = 0; p < 5; p++) for (var k = 0; k < base; k++) pool.push(p);
+  var extraPos = fisherYates([0,1,2,3,4]).slice(0, rem);
+  extraPos.forEach(function (p) { pool.push(p); });
+  pool = fisherYates(pool);
+  idxs = fisherYates(idxs.slice());
+  idxs.forEach(function (qi, order) {
+    var q = QUESTIONS[qi];
+    var target = pool[order];
+    var arr = fisherYates(q.choices.slice());
+    var ai = arr.indexOf(q.answer);
+    if (target >= arr.length) target = arr.length - 1;
+    var t = arr[target]; arr[target] = arr[ai]; arr[ai] = t;
+    q.choices = arr;
+  });
+}
+
+/* ══════ 진행 로직 ══════ */
+var studentName = "";
+var current = 0;
+var correctCount = 0;
+var wrongNumbers = [];
+var answersLog = [];
+var startTime = 0;
+
+var nameInput = document.getElementById("name-input");
+var startBtn = document.getElementById("start-btn");
+
+nameInput.addEventListener("input", function () {
+  startBtn.disabled = nameInput.value.trim().length === 0;
+});
+
+startBtn.addEventListener("click", function () {
+  studentName = nameInput.value.trim();
+  if (!studentName) return;
+  shuffleChoices();
+  startTime = Date.now();
+  document.getElementById("start-card").classList.add("hidden");
+  document.getElementById("quiz-card").classList.remove("hidden");
+  showQuestion();
+});
+
+var CIRCLED = ["①", "②", "③", "④", "⑤"];
+
+function showQuestion() {
+  var q = QUESTIONS[current];
+  document.getElementById("progress").textContent = "문제 " + (current + 1) + " / " + QUESTIONS.length;
+  var html = "<span class='tag'>" + q.tag + "</span>";
+  html += "<span class='stem'>Q" + (current + 1) + ". " + q.stem + "</span>";
+  if (q.passage) html += "<div class='passage'>" + q.passage + "</div>";
+  document.getElementById("qtext").innerHTML = html;
+  var box = document.getElementById("choices");
+  box.innerHTML = "";
+  q.choices.forEach(function (c, i) {
+    var b = document.createElement("button");
+    b.className = "choice";
+    b.innerHTML = '<span class="num">' + CIRCLED[i] + "</span>" + c;
+    b.addEventListener("click", function () { pick(c); });
+    box.appendChild(b);
+  });
+  window.scrollTo(0, 0);
+}
+
+var locked = false;
+function pick(choice) {
+  if (locked) return; locked = true;
+  var q = QUESTIONS[current];
+  var ok = choice === q.answer;
+  if (ok) correctCount++;
+  else wrongNumbers.push(current + 1);
+  answersLog.push({ no: current + 1, ok: ok, chosen: choice, answer: q.answer });
+  setTimeout(function () {
+    locked = false;
+    current++;
+    if (current < QUESTIONS.length) showQuestion();
+    else showResult();
+  }, 250);
+}
+
+/* 숫자키 1~5로도 선택 가능 */
+document.addEventListener("keydown", function (e) {
+  if (document.getElementById("quiz-card").classList.contains("hidden")) return;
+  var n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 5 && !locked) {
+    var q = QUESTIONS[current];
+    if (n <= q.choices.length) pick(q.choices[n - 1]);
+  }
+});
+
+function labelOf(q, text) {
+  var i = q.choices.indexOf(text);
+  return i >= 0 ? CIRCLED[i] : "";
+}
+
+function showResult() {
+  document.getElementById("quiz-card").classList.add("hidden");
+  document.getElementById("result-card").classList.remove("hidden");
+  document.getElementById("score-line").textContent = correctCount + " / " + QUESTIONS.length + " 정답";
+
+  var expBox = document.getElementById("explanations");
+  QUESTIONS.forEach(function (q, i) {
+    var log = answersLog[i];
+    var d = document.createElement("div");
+    d.className = "exp" + (log.ok ? "" : " wrong");
+    var head;
+    if (log.ok) head = "Q" + (i + 1) + ". 정답! ✓ (" + q.tag + ")";
+    else head = "Q" + (i + 1) + ". 다시 볼까요 (내 답: " + labelOf(q, log.chosen) + " " + log.chosen + " → 정답: " + labelOf(q, q.answer) + " " + q.answer + ")";
+    d.innerHTML = "<span class='head'>" + head + "</span>" + q.exp;
+    expBox.appendChild(d);
+  });
+
+  engfitSubmitWithStatus({
+    quizId: "clinic-parkjiyul-0704",
+    quizTitle: "박지율 오답 클리닉 (7/4)",
+    student: studentName,
+    score: correctCount,
+    total: QUESTIONS.length,
+    wrong: wrongNumbers,
+    durationSec: Math.round((Date.now() - startTime) / 1000),
+    detail: answersLog
+  });
+}
+
+document.getElementById("kakao-btn").addEventListener("click", function () {
+  var mins = Math.floor((Date.now() - startTime) / 60000);
+  var msg = "[박지율 오답 클리닉 결과]\n제공: 영핏 지나티처\n학생: " + studentName +
+            "\n점수: " + correctCount + " / " + QUESTIONS.length +
+            "\n틀린 문항: " + (wrongNumbers.length ? wrongNumbers.join(", ") + "번" : "없음 (다 맞았어요!)") +
+            "\n소요 시간: 약 " + mins + "분";
+  navigator.clipboard.writeText(msg).then(function () {
+    document.getElementById("kakao-btn").textContent = "복사 완료! 카톡에 붙여넣기 하세요 ✓";
+  }).catch(function () {
+    prompt("아래 내용을 길게 눌러 복사하세요", msg);
+  });
+});
+</script>
+</body>
+</html>
